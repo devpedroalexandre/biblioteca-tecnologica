@@ -36,4 +36,19 @@ public class LivroService {
         Livro salvo = livroRepository.save(livro);
         return LivroMapper.toDTO(salvo);
     }
+
+    public LivroDTO atualizar(Long id, LivroRequest request) {
+        Livro livro = livroRepository.findById(id)
+                .orElseThrow(() -> new LivroNaoEncontradoException(id));
+        livro.setTitulo(request.titulo());
+        livro.setDisponivel(request.disponivel());
+        livro.setCapa(request.capa());
+        return LivroMapper.toDTO(livroRepository.save(livro));
+    }
+
+    public void remover(Long id) {
+        Livro livro = livroRepository.findById(id)
+                .orElseThrow(() -> new LivroNaoEncontradoException(id));
+        livroRepository.delete(livro);
+    }
 }

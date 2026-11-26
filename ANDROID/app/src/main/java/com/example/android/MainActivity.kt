@@ -14,11 +14,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
@@ -177,6 +176,25 @@ fun FormularioCadastro(onCadastrar: (LivroRequest) -> Unit) {
 }
 
 @Composable
+fun LinhaLivro(livro: Livro, onExcluir: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = livro.titulo,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Button(onClick = onExcluir) {
+            Text("Excluir")
+        }
+    }
+}
+
+@Composable
 fun TelaBiblioteca() {
     var livros by remember { mutableStateOf<List<Livro>>(emptyList()) }
     var livroEncontrado by remember { mutableStateOf<Livro?>(null) }
@@ -187,6 +205,7 @@ fun TelaBiblioteca() {
     suspend fun carregarLivros() {
         try {
             livros = ApiClient.livroApi.listarLivros()
+            mensagemBusca = ""
         } catch (e: Exception) {
             mensagemBusca = "Erro ao carregar livros: ${e.message}"
         }
@@ -194,68 +213,117 @@ fun TelaBiblioteca() {
 
     LaunchedEffect(Unit) { carregarLivros() }
 
-    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-        Text(
-            text = "Biblioteca Tecnológica",
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.padding(16.dp),
-        )
-
-        BuscaLivro(onBuscar = { texto ->
-            val id = texto.toLongOrNull()
-            if (id == null) {
-                livroEncontrado = null
-                mensagemBusca = "Digite um número de ID."
-            } else {
-                escopo.launch {
-                    try {
-                        livroEncontrado = ApiClient.livroApi.buscarLivro(id)
-                        mensagemBusca = ""
-                    } catch (e: retrofit2.HttpException) {
-                        livroEncontrado = null
-                        mensagemBusca = "Livro não encontrado."
-                    } catch (e: Exception) {
-                        livroEncontrado = null
-                        mensagemBusca = "Erro de conexão: ${e.message}"
-                    }
-                }
-            }
-        })
-
-        livroEncontrado?.let { CardLivro(livro = it) }
-
-        if (mensagemBusca.isNotEmpty()) {
+    LazyColumn {
+        item {
             Text(
-                text = mensagemBusca,
+                text = "Biblioteca Tecnológica",
+                style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.padding(16.dp),
             )
         }
 
-        Text(
-            text = "Todos os livros",
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(start = 16.dp, top = 16.dp),
-        )
-        CarrosselDeLivros(livros)
+        item {
+            BuscaLivro(onBuscar = { texto ->
+                val id = texto.toLongOrNull()
+                if (id == null) {
+                    livroEncontrado = null
+                    mensagemBusca = "Digite um número de ID."
+                } else {
+                    escopo.launch {
+                        try {
+                            livroEncontrado = ApiClient.livroApi.buscarLivro(id)
+                            mensagemBusca = ""
+                        } catch (e: retrofit2.HttpException) {
+                            livroEncontrado = null
+                            mensagemBusca = "Livro não encontrado."
+                        } catch (e: Exception) {
+                            livroEncontrado = null
+                            mensagemBusca = "Erro de conexão: ${e.message}"
+                        }
+                    }
+                }
+            })
+        }
 
-        FormularioCadastro(onCadastrar = { request ->
-            escopo.launch {
-                try {
-                    val novo = ApiClient.livroApi.cadastrarLivro(request)
-                    mensagemCadastro = "Livro cadastrado com sucesso! ID: ${novo.id}"
-                    carregarLivros()
-                } catch (e: retrofit2.HttpException) {
-                    mensagemCadastro = "Dados inválidos. Confira o título (obrigatório, até 100 caracteres)."
-                } catch (e: Exception) {
-                    mensagemCadastro = "Erro de conexão: ${e.message}"
+        livroEncontrado?.let { livro ->
+            item {
+                CardLivro(livro = livro)
+            }
+        }
+
+        if (mensagemBusca.isNotEmpty()) {
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = mensagemBusca,
+                        modifier = Modifier.weight(1f),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Button(onClick = {
+                        escopo.launch { carregarLivros() }
+                    }) {
+                        Text("Tentar novamente")
+                    }
                 }
             }
-        })
+        }
+
+        item {
+            Text(
+                text = "Todos os livros",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(start = 16.dp, top = 16.dp),
+            )
+        }
+
+        item {
+            CarrosselDeLivros(livros)
+        }
+
+        item {
+            FormularioCadastro(onCadastrar = { request ->
+                escopo.launch {
+                    try {
+                        val novo = ApiClient.livroApi.cadastrarLivro(request)
+                        mensagemCadastro = "Livro cadastrado com sucesso! ID: ${novo.id}"
+                        carregarLivros()
+                    } catch (e: retrofit2.HttpException) {
+                        mensagemCadastro = "Dados inválidos. Confira o título (obrigatório, até 100 caracteres)."
+                    } catch (e: Exception) {
+                        mensagemCadastro = "Erro de conexão: ${e.message}"
+                    }
+                }
+            })
+        }
 
         if (mensagemCadastro.isNotEmpty()) {
-            Text(
-                text = mensagemCadastro,
-                modifier = Modifier.padding(16.dp),
+            item {
+                Text(
+                    text = mensagemCadastro,
+                    modifier = Modifier.padding(16.dp),
+                )
+            }
+        }
+
+        items(livros) { livro ->
+            LinhaLivro(
+                livro = livro,
+                onExcluir = {
+                    escopo.launch {
+                        try {
+                            ApiClient.livroApi.removerLivro(livro.id)
+                            carregarLivros()
+                        } catch (e: Exception) {
+                            mensagemBusca = "Erro ao excluir livro: ${e.message}"
+                        }
+                    }
+                },
             )
         }
     }

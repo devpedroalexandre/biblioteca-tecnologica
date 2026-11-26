@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Livros</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>Biblioteca</h1>
+
+    <form id="form-livro">
+      <input type="hidden" id="livro-id">
+      <label>Título
+        <input type="text" id="titulo" required>
+      </label>
+      <label class="checkbox">
+        <input type="checkbox" id="disponivel" checked>
+        Disponível
+      </label>
+      <label>Capa
+        <select id="capa" required>
+          <option value="aneis">O Senhor dos Anéis</option>
+          <option value="harry">Harry Potter</option>
+          <option value="dom">Dom Casmurro</option>
+          <option value="orwel">1984</option>
+          <option value="principe">O Pequeno Príncipe</option>
+        </select>
+      </label>
+      <button type="submit">Salvar</button>
+      <button type="button" id="btn-cancelar" hidden>Cancelar</button>
+    </form>
+
+    <p id="mensagem" role="alert"></p>
+
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Título</th><th>Disponível</th><th>Capa</th><th>Ações</th></tr>
+      </thead>
+      <tbody id="tabela-livros"></tbody>
+    </table>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
